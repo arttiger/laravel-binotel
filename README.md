@@ -14,10 +14,15 @@ Laravel-пакет для роботи з [Binotel API 4.0](http://developers.bi
 | `Binotel::stats()` | 15 endpoint'ів `stats/*` — incoming/outgoing for period, online-calls, history, call-details, call-record. |
 | `Binotel::customers()` | 8 endpoint'ів `customers/*` — list, take-by-id, take-by-label, search, create, update, delete, listOfLabels. |
 | `Binotel::settings()` | 4 endpoint'и `settings/*` — list-of-employees, list-of-routes, list-of-voice-files, change-presence. |
-| Webhook `api-call-completed` | Готовий route + `CallCompleted` event + автоматичне `{"status":"success"}` (запобігає 7 ретраям Binotel). |
-| Webhook `api-call-settings` | Синхронний route + `IncomingCall` event + builder для трьох форм response (`customerData` / `routeData` / `variables`). |
+| **Уніфікований webhook** | `POST /binotel/webhooks` маршрутизує всі типи Binotel-подій по `requestType`. |
+| **Webhook'и життєвого циклу** | Реал-тайм події: `CallReceived` (RINGING), `CallAnswered`, `CallHungUp`, `CallTransferred`. |
+| Webhook `apiCallCompleted` | `CallCompleted` event + автоматичне `{"status":"success"}` (запобігає 7 ретраям Binotel). |
+| Webhook `apiCallSettings` | Синхронний `IncomingCall` event + builder для трьох форм response (`customerData` / `routeData` / `variables`). |
+| **Cache helper** | `Binotel::settings()->cached(3600)->employees()` — кеш рідкозмінних даних. |
+| **Phone normalization** | `PhoneNumber::normalize($n)` → E.164 без зовнішніх залежностей. |
+| **Eloquent traits** | `HasBinotelCalls`, `CausesBinotelCalls`, `ReceivesBinotelCalls` — миттєва прив'язка дзвінків до моделей. |
 | IP-whitelist middleware | Перевірка REMOTE_ADDR проти whitelist Binotel-серверів. |
-| Опціональна персистенція | Eloquent-моделі + міграції для логування дзвінків. |
+| Опціональна персистенція | Eloquent-моделі + 2 таблиці (`binotel_calls`, `binotel_call_history`) + автоматичний resolve `customer_id`/`employee_id`/`pbx_id`. |
 | WebSocket | ESM JS-клієнт для бровзера + опціональний короткоживучий credentials endpoint. |
 
 ## Встановлення
@@ -100,6 +105,41 @@ final class BinotelHandleIncomingCall
 
 > Listener'и **синхронні** — Binotel чекає на response. Не виконуйте довгу роботу.
 
+### Webhook'и життєвого циклу (real-time)
+
+Окрім `apiCallSettings`/`apiCallCompleted`, Binotel шле 4 webhook'и в режимі реального часу.
+**Це знімає потребу у браузерному WebSocket для більшості сценаріїв адмінки.**
+
+```php
+use Binotel\Laravel\Events\{CallReceived, CallAnswered, CallHungUp, CallTransferred};
+
+// app/Providers/EventServiceProvider.php
+protected $listen = [
+    CallReceived::class    => [\App\Listeners\NotifyAdminAboutIncomingCall::class],
+    CallAnswered::class    => [\App\Listeners\StartCallTimer::class],
+    CallHungUp::class      => [\App\Listeners\StopCallTimer::class],
+    CallTransferred::class => [\App\Listeners\LogTransfer::class],
+];
+```
+
+```php
+final class NotifyAdminAboutIncomingCall implements ShouldQueue
+{
+    public function handle(CallReceived $event): void
+    {
+        broadcast(new IncomingCallBroadcast(
+            phone: $event->payload->externalNumber,
+            internalNumber: $event->payload->internalNumber,
+            generalCallId: $event->payload->generalCallId,
+        ));
+    }
+}
+```
+
+Усі 6 webhook-типів (`apiCallSettings`, `apiCallCompleted`, `receivedTheCall`, `answeredTheCall`,
+`hangupTheCall`, `transferredTheCall`) налаштовуються на **одну і ту саму URL** у кабінеті
+Binotel — пакет сам диспатчить події по `requestType`.
+
 ### Завершення дзвінка (api-call-completed)
 
 ```php
@@ -180,6 +220,20 @@ $employees = Binotel::settings()->employees();
 Binotel::settings()->setPresence('58', PresenceState::Active);
 ```
 
+### Дзвінок між двома зовнішніми номерами (без internal extension)
+
+`phoneNumber` — обов'язковий caller-id, має бути одним з ваших PBX-номерів
+(розділ "Линии" у кабінеті Binotel). Без нього Binotel повертає `code: 103`.
+
+```php
+Binotel::calls()->externalToExternal(
+    externalNumber1: '380XXXXXXXXX',  // ваш менеджер / мобільний
+    externalNumber2: '380965160180',  // клієнт
+    phoneNumber: '380XXXXXXXXX',      // PBX-номер як caller-id
+    limitCallTime: 120,               // опційно, у секундах
+);
+```
+
 ## WebSocket (real-time)
 
 Binotel WebSocket-ендпоінт `wss://ws.binotel.com:9002` стрімить події дзвінків (ringing, answered, etc.). Цей пакет надає **бровзерний JS-клієнт**.
@@ -210,6 +264,69 @@ const conn = connectBinotel({
 >     'credentials_middleware' => ['web', 'auth'],
 > ],
 > ```
+
+## Кешування рідкозмінних даних
+
+Список співробітників, маршрутів і voice-файлів змінюється рідко — не варто
+запитувати API кожного разу:
+
+```php
+use Binotel\Laravel\Facades\Binotel;
+
+$employees = Binotel::settings()->cached(3600)->employees();   // 1 година
+$voices    = Binotel::settings()->cached()->voiceFiles();      // forever (до Cache::flush())
+
+// без cached() — звичайний uncached запит:
+$realtime = Binotel::stats()->onlineCalls();
+```
+
+Cache key детермінований від endpoint'а та параметрів (`md5(...)`),
+зберігається у дефолтному `cache.default` сторі. Інвалідація — `Cache::flush()` або
+прицільно по ключу.
+
+## Прив'язка дзвінків до ваших моделей
+
+Замість фільтрації за номером — додайте трейти у власні моделі.
+
+```php
+// app/Models/Customer.php
+use Binotel\Laravel\Concerns\HasBinotelCalls;
+
+class Customer extends Model
+{
+    use HasBinotelCalls;
+}
+
+// app/Models/User.php  (співробітник, який робить дзвінки)
+use Binotel\Laravel\Concerns\CausesBinotelCalls;
+
+class User extends Authenticatable
+{
+    use CausesBinotelCalls;
+}
+```
+
+```env
+BINOTEL_CUSTOMER_CLASS=App\Models\Customer
+BINOTEL_EMPLOYEE_CLASS=App\Models\User
+```
+
+```php
+// resolve.* колонки у config/binotel.php — за замовчуванням:
+//   customer_phone_column   = 'phone'                      (E.164 формат)
+//   employee_internal_column = 'binotel_internal_number'
+
+$customer->binotelCalls;            // всі дзвінки клієнта
+$customer->lastBinotelCall();
+$customer->missedBinotelCalls;
+
+$user->binotelCallsToday;            // дзвінки співробітника за сьогодні
+$user->binotelCallsBetween($from, $to);
+```
+
+`PersistCompletedCall` listener при `BINOTEL_PERSIST=true` автоматично знаходить
+`Customer` за телефоном (з нормалізацією E.164) і `User` за internal-номером,
+пише `customer_id`/`employee_id` у `binotel_calls`.
 
 ## Опціональне логування дзвінків
 

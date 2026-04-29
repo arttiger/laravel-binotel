@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Binotel\Laravel\Services;
 
-use Binotel\Laravel\Contracts\BinotelClient;
 use Binotel\Laravel\Data\CallDetails;
 use Binotel\Laravel\Data\CallRecord;
 use DateTimeInterface;
@@ -14,10 +13,8 @@ use DateTimeInterface;
  *
  * @see https://api.binotel.com/api/4.0/stats/
  */
-final readonly class StatsService
+final readonly class StatsService extends BinotelService
 {
-    public function __construct(private BinotelClient $client) {}
-
     /**
      * @return list<CallDetails>
      */
@@ -164,7 +161,7 @@ final readonly class StatsService
     {
         $ids = is_array($generalCallIds) ? array_values(array_map(strval(...), $generalCallIds)) : $generalCallIds;
 
-        $response = $this->client->post('stats/call-details', [
+        $response = $this->call('stats/call-details', [
             'generalCallID' => $ids,
         ]);
 
@@ -185,7 +182,7 @@ final readonly class StatsService
      */
     public function callRecord(string $generalCallId): CallRecord
     {
-        $response = $this->client->post('stats/call-record', [
+        $response = $this->call('stats/call-record', [
             'generalCallID' => $generalCallId,
         ]);
 
@@ -201,7 +198,7 @@ final readonly class StatsService
      */
     private function callDetailsList(string $endpoint, array $params): array
     {
-        $response = $this->client->post($endpoint, $params);
+        $response = $this->call($endpoint, $params);
 
         $details = is_array($response['callDetails'] ?? null) ? $response['callDetails'] : [];
 

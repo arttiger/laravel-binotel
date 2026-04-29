@@ -21,6 +21,13 @@ return new class extends Migration
             $table->string('disposition', 64)->nullable();
             $table->unsignedInteger('waitsec')->nullable();
             $table->unsignedInteger('billsec')->nullable();
+
+            // Прив'язки до моделей користувацького проєкту.
+            $table->unsignedBigInteger('customer_id')->nullable()->index();
+            $table->unsignedBigInteger('employee_id')->nullable()->index();
+            $table->unsignedBigInteger('pbx_id')->nullable()->index();
+
+            $table->boolean('is_new_call')->default(false);
             $table->json('payload')->nullable();
             $table->timestamps();
         });

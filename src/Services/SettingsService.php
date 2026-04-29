@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Binotel\Laravel\Services;
 
-use Binotel\Laravel\Contracts\BinotelClient;
 use Binotel\Laravel\Data\Employee;
 use Binotel\Laravel\Data\Enums\PresenceState;
 use Binotel\Laravel\Data\PbxRoute;
@@ -12,17 +11,18 @@ use Binotel\Laravel\Data\VoiceFile;
 
 /**
  * Сервіс для категорії settings/* — конфігурація АТС.
+ *
+ * Для рідкозмінних даних рекомендуємо кешувати:
+ *   Binotel::settings()->cached(3600)->employees();
  */
-final readonly class SettingsService
+final readonly class SettingsService extends BinotelService
 {
-    public function __construct(private BinotelClient $client) {}
-
     /**
      * @return list<Employee>
      */
     public function employees(): array
     {
-        $response = $this->client->post('settings/list-of-employees', []);
+        $response = $this->call('settings/list-of-employees', []);
         $list = is_array($response['listOfEmployees'] ?? null) ? $response['listOfEmployees'] : [];
 
         return array_values(array_map(
@@ -36,7 +36,7 @@ final readonly class SettingsService
      */
     public function routes(): array
     {
-        $response = $this->client->post('settings/list-of-routes', []);
+        $response = $this->call('settings/list-of-routes', []);
         $list = is_array($response['listOfRoutes'] ?? null) ? $response['listOfRoutes'] : [];
 
         return array_values(array_map(
@@ -50,7 +50,7 @@ final readonly class SettingsService
      */
     public function voiceFiles(): array
     {
-        $response = $this->client->post('settings/list-of-voice-files', []);
+        $response = $this->call('settings/list-of-voice-files', []);
         $list = is_array($response['listOfVoiceFiles'] ?? null) ? $response['listOfVoiceFiles'] : [];
 
         return array_values(array_map(
@@ -66,7 +66,7 @@ final readonly class SettingsService
      */
     public function setPresence(string $employeeId, PresenceState $state): array
     {
-        return $this->client->post('settings/change-employee-presence-state', [
+        return $this->call('settings/change-employee-presence-state', [
             'employeeID'    => $employeeId,
             'presenceState' => $state->value,
         ]);

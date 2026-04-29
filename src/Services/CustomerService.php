@@ -4,25 +4,20 @@ declare(strict_types=1);
 
 namespace Binotel\Laravel\Services;
 
-use Binotel\Laravel\Contracts\BinotelClient;
 use Binotel\Laravel\Data\Customer;
 use Binotel\Laravel\Data\Label;
 
 /**
  * Сервіс для категорії customers/* — CRUD клієнтів CRM.
  */
-final readonly class CustomerService
+final readonly class CustomerService extends BinotelService
 {
-    public function __construct(private BinotelClient $client) {}
-
     /**
      * @return list<Customer>
      */
     public function all(): array
     {
-        return $this->mapCustomers(
-            $this->client->post('customers/list', [])['customerData'] ?? []
-        );
+        return $this->mapCustomers($this->call('customers/list', [])['customerData'] ?? []);
     }
 
     /**
@@ -31,7 +26,7 @@ final readonly class CustomerService
      */
     public function takeById(array $customerIds): array
     {
-        $response = $this->client->post('customers/take-by-id', [
+        $response = $this->call('customers/take-by-id', [
             'customerID' => array_values(array_map(strval(...), $customerIds)),
         ]);
 
@@ -43,7 +38,7 @@ final readonly class CustomerService
      */
     public function takeByLabel(string $labelId): array
     {
-        $response = $this->client->post('customers/take-by-label', [
+        $response = $this->call('customers/take-by-label', [
             'labelID' => $labelId,
         ]);
 
@@ -55,7 +50,7 @@ final readonly class CustomerService
      */
     public function search(string $subject): array
     {
-        $response = $this->client->post('customers/search', [
+        $response = $this->call('customers/search', [
             'subject' => $subject,
         ]);
 
@@ -66,13 +61,13 @@ final readonly class CustomerService
      * Створення клієнта. Приймає DTO або асоціативний масив.
      *
      * @param  Customer|array<string,mixed> $data
-     * @return array<string,mixed> повна відповідь Binotel (для отримання customerID, що згенерувався)
+     * @return array<string,mixed>
      */
     public function create(Customer|array $data): array
     {
         $payload = $data instanceof Customer ? $data->toCreatePayload() : $data;
 
-        return $this->client->post('customers/create', $payload);
+        return $this->call('customers/create', $payload);
     }
 
     /**
@@ -83,7 +78,7 @@ final readonly class CustomerService
      */
     public function update(string $id, array $data): array
     {
-        return $this->client->post('customers/update', ['id' => $id] + $data);
+        return $this->call('customers/update', ['id' => $id] + $data);
     }
 
     /**
@@ -92,7 +87,7 @@ final readonly class CustomerService
      */
     public function delete(array $customerIds): array
     {
-        return $this->client->post('customers/delete', [
+        return $this->call('customers/delete', [
             'customerID' => array_values(array_map(strval(...), $customerIds)),
         ]);
     }
@@ -102,7 +97,7 @@ final readonly class CustomerService
      */
     public function labels(): array
     {
-        $response = $this->client->post('customers/listOfLabels', []);
+        $response = $this->call('customers/listOfLabels', []);
         $list = is_array($response['listOfLabels'] ?? null) ? $response['listOfLabels'] : [];
 
         $result = [];
