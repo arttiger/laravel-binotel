@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Binotel\Laravel\Services;
 
 use Binotel\Laravel\Data\Employee;
-use Binotel\Laravel\Data\Enums\PresenceState;
+use Binotel\Laravel\Enums\PresenceState;
 use Binotel\Laravel\Data\PbxRoute;
 use Binotel\Laravel\Data\VoiceFile;
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Binotel\Laravel\Models;
 
-use Binotel\Laravel\Data\Enums\Disposition;
+use Binotel\Laravel\Enums\Disposition;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 

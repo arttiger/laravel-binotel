@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Binotel\Laravel\Data\Webhook;
 
-use Binotel\Laravel\Data\Enums\CallType;
+use Binotel\Laravel\Enums\CallType;
 
 /**
  * Webhook `receivedTheCall` — Binotel шле, коли дзвінок щойно поступив на PBX (ringing).

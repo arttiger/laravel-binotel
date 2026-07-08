@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Binotel\Laravel\Data\Webhook;
 
-use Binotel\Laravel\Data\Enums\CallType;
+use Binotel\Laravel\Enums\CallType;
 
 /**
  * Payload, який Binotel POSTить на api-call-settings webhook (синхронний хук).

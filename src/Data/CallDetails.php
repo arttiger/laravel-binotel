@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Binotel\Laravel\Data;
 
-use Binotel\Laravel\Data\Enums\CallType;
-use Binotel\Laravel\Data\Enums\Disposition;
+use Binotel\Laravel\Enums\CallType;
+use Binotel\Laravel\Enums\Disposition;
 use DateTimeImmutable;
 
 /**

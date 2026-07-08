@@ -25,7 +25,7 @@ final class BinotelServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/binotel.php', 'binotel');
 
-        $this->app->singleton(BinotelClient::class, static function (Application $app): BinotelClient {
+        $this->app->singleton(BinotelClient::class, concrete: static function (Application $app): BinotelClient {
             return new BinotelHttpClient(
                 $app->make(HttpFactory::class),
                 $app->make(Config::class),
@@ -33,7 +33,7 @@ final class BinotelServiceProvider extends ServiceProvider
             );
         });
 
-        $this->app->singleton(BinotelManager::class, static function (Application $app): BinotelManager {
+        $this->app->singleton(BinotelManager::class, concrete: static function (Application $app): BinotelManager {
             return new BinotelManager($app->make(BinotelClient::class));
         });
 
@@ -55,15 +55,15 @@ final class BinotelServiceProvider extends ServiceProvider
         }
 
         $this->publishes([
-            __DIR__.'/../config/binotel.php' => config_path('binotel.php'),
+            __DIR__.'/../config/binotel.php' => config_path(path: 'binotel.php'),
         ], 'binotel-config');
 
         $this->publishes([
-            __DIR__.'/../database/migrations' => database_path('migrations'),
+            __DIR__.'/../database/migrations' => database_path(path: 'migrations'),
         ], 'binotel-migrations');
 
         $this->publishes([
-            __DIR__.'/../resources/js' => resource_path('js/vendor/binotel'),
+            __DIR__.'/../resources/js' => resource_path(path: 'js/vendor/binotel'),
         ], 'binotel-js');
     }
 
@@ -80,21 +80,21 @@ final class BinotelServiceProvider extends ServiceProvider
     {
         $config = $this->app->make(Config::class);
 
-        if (! $config->get('binotel.webhooks.enabled', true)) {
+        if (! $config->get('binotel.webhooks.enabled', default: true)) {
             return;
         }
 
         /** @var Router $router */
         $router = $this->app->make(Router::class);
 
-        $middleware = (array) $config->get('binotel.webhooks.middleware', ['api']);
-        if ($config->get('binotel.webhooks.verify_ip', true)) {
+        $middleware = (array) $config->get('binotel.webhooks.middleware', default: ['api']);
+        if ($config->get('binotel.webhooks.verify_ip', default: true)) {
             $middleware[] = VerifyBinotelSource::class;
         }
 
         Route::middleware($middleware)
-            ->prefix((string) $config->get('binotel.webhooks.route_prefix', 'binotel/webhooks'))
-            ->name((string) $config->get('binotel.webhooks.route_name', 'binotel.'))
+            ->prefix((string) $config->get('binotel.webhooks.route_prefix', default: 'binotel/webhooks'))
+            ->name((string) $config->get('binotel.webhooks.route_name', default: 'binotel.'))
             ->group(__DIR__.'/../routes/webhooks.php');
     }
 
@@ -102,12 +102,12 @@ final class BinotelServiceProvider extends ServiceProvider
     {
         $config = $this->app->make(Config::class);
 
-        if (! $config->get('binotel.persistence.enabled', false)) {
+        if (! $config->get('binotel.persistence.enabled', default: false)) {
             return;
         }
 
         /** @var Dispatcher $events */
         $events = $this->app->make(Dispatcher::class);
-        $events->listen(CallCompleted::class, PersistCompletedCall::class);
+        $events->listen(CallCompleted::class, listener: PersistCompletedCall::class);
     }
 }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Binotel\Laravel\Data\Enums;
+namespace Binotel\Laravel\Enums;
 
 /**
  * Стани/результати дзвінка від Binotel.

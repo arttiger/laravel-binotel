@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Binotel\Laravel\Data\Webhook;
 
-use Binotel\Laravel\Data\Enums\Disposition;
+use Binotel\Laravel\Enums\Disposition;
 
 /**
  * Webhook `hangupTheCall` — дзвінок завершено (швидко, ще до повної аналітики apiCallCompleted).
