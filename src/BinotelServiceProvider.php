@@ -65,6 +65,10 @@ final class BinotelServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__.'/../resources/js' => resource_path(path: 'js/vendor/binotel'),
         ], 'binotel-js');
+
+        $this->publishes([
+            __DIR__.'/../resources/sounds' => public_path(path: 'vendor/binotel'),
+        ], 'binotel-assets');
     }
 
     private function registerCommands(): void

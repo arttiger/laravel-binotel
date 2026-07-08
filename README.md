@@ -35,8 +35,10 @@ php artisan binotel:install
 `binotel:install` опублікує `config/binotel.php`. За потреби також:
 
 ```bash
-php artisan binotel:install --migrations --js
+php artisan binotel:install --migrations --js --assets
 ```
+
+`--assets` копіює дефолтний звук вхідного дзвінка в `public/vendor/binotel/binotel-ring.mp3` (використовується JS-віджетом; сигнал опційний).
 
 Додайте у `.env`:
 

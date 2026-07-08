@@ -11,7 +11,8 @@ final class InstallCommand extends Command
     protected $signature = 'binotel:install
         {--force : Overwrite published files if they exist}
         {--migrations : Also publish migrations}
-        {--js : Also publish the WebSocket JS client}';
+        {--js : Also publish the WebSocket JS client}
+        {--assets : Also publish public assets (ring sound)}';
 
     protected $description = 'Publish Binotel package config (and optionally migrations / JS client)';
 
@@ -36,6 +37,14 @@ final class InstallCommand extends Command
             $this->components->info('Publishing Binotel WebSocket JS client...');
             $this->call('vendor:publish', [
                 '--tag'   => 'binotel-js',
+                '--force' => (bool) $this->option('force'),
+            ]);
+        }
+
+        if ($this->option('assets')) {
+            $this->components->info('Publishing Binotel public assets...');
+            $this->call('vendor:publish', [
+                '--tag'   => 'binotel-assets',
                 '--force' => (bool) $this->option('force'),
             ]);
         }
